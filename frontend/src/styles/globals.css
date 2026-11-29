@@ -1,0 +1,81 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  --color-sage-50: #f3f8f5;
+  --color-sage-100: #e4f0e9;
+  --color-sage-200: #c9e2d4;
+  --color-sage-300: #a5cdb6;
+  --color-sage-400: #79b394;
+  --color-sage-500: #569a77;
+  --color-sage-600: #3f7e60;
+  --color-sage-700: #32644e;
+  --color-sage-800: #294f40;
+  --color-sage-900: #234236;
+
+  --color-ink-900: #172b25;
+  --color-ink-700: #334a41;
+  --color-ink-500: #60756d;
+  --color-canvas: #e5e7eb;
+  --color-surface: #ffffff;
+  --color-line: #9ca3af;
+  --color-divider: #d1d5db;
+  --color-table-head: #e5e7eb;
+
+  --color-success-50: #eff8f2;
+  --color-success-600: #3f8f63;
+  --color-warning-50: #fff8e8;
+  --color-warning-600: #a9761f;
+  --color-danger-50: #fff1f1;
+  --color-danger-600: #b45454;
+
+  --shadow-soft: 0 2px 4px rgba(0, 0, 0, 0.08), 0 6px 14px rgba(0, 0, 0, 0.12);
+  --radius-card: 1.25rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    font-family: var(--font-sans);
+  }
+
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    min-width: 320px;
+    background-color: var(--color-canvas);
+  }
+
+  body {
+    min-height: 100vh;
+    margin: 0;
+    background-color: var(--color-canvas);
+    color: var(--color-ink-900);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  ::selection {
+    background-color: var(--color-sage-200);
+    color: var(--color-ink-900);
+  }
+}
+
+@layer utilities {
+  .app-backdrop {
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(121, 179, 148, 0.16), transparent 38%),
+      radial-gradient(circle at 88% 8%, rgba(63, 126, 96, 0.1), transparent 32%);
+  }
+}
