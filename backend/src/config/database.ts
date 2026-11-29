@@ -1,38 +1,34 @@
 import mysql from 'mysql2/promise';
-import 'dotenv/config';
+import { env } from './env';
 
 /**
  * Pool de conexões com o MySQL.
  * As credenciais vêm do arquivo .env (veja .env.example) e nunca ficam no código.
- *
- * Dependências: npm i mysql2 dotenv
+ * A validação centralizada das variáveis está em config/env.ts.
  */
-const { DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME } = process.env;
-
-if (!DB_HOST || !DB_USER || !DB_NAME) {
-  throw new Error(
-    'Variáveis de banco ausentes. Copie .env.example para .env e preencha DB_HOST, DB_USER, DB_PASSWORD e DB_NAME.'
-  );
-}
-
 export const pool = mysql.createPool({
-  host: DB_HOST,
-  port: Number(DB_PORT ?? 3306),
-  user: DB_USER,
-  password: DB_PASSWORD,
-  database: DB_NAME,
+  host: env.DB_HOST,
+  port: env.DB_PORT,
+  user: env.DB_USER,
+  password: env.DB_PASSWORD,
+  database: env.DB_NAME,
   waitForConnections: true,
   connectionLimit: 10,
   charset: 'utf8mb4',
+  timezone: 'Z',
   dateStrings: false,
 });
+
+export async function closePool(): Promise<void> {
+  await pool.end();
+}
 
 /** Teste rápido de conexão, útil para chamar ao iniciar o servidor. */
 export async function testarConexao(): Promise<void> {
   const conn = await pool.getConnection();
   try {
     await conn.ping();
-    console.log(`[db] Conectado ao banco "${DB_NAME}" em ${DB_HOST}:${DB_PORT ?? 3306}`);
+    console.log(`[db] Conectado ao banco "${env.DB_NAME}" em ${env.DB_HOST}:${env.DB_PORT}`);
   } finally {
     conn.release();
   }
