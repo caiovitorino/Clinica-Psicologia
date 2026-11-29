@@ -3,7 +3,20 @@ import test from 'node:test';
 import request from 'supertest';
 import { createApp } from '../src/app';
 import { hashPassword } from '../src/services/password';
-import type { AuditEntry, AuditFilters, AuditRepository, AuditRow, TokenPayload, TokenService, UserRepository, UserWithHash } from '../src/types';
+import type {
+  AuditEntry,
+  AuditFilters,
+  AuditRepository,
+  AuditRow,
+  DbTransaction,
+  PatientRepository,
+  PsychologistRepository,
+  PsychologistView,
+  TokenPayload,
+  TokenService,
+  UserRepository,
+  UserWithHash,
+} from '../src/types';
 
 function baseUser(overrides: Partial<UserWithHash> = {}): UserWithHash {
   return {
@@ -73,6 +86,63 @@ async function makeApi() {
     },
   };
 
+  const psychologistRepo: PsychologistRepository = {
+    async list() {
+      return [] as PsychologistView[];
+    },
+    async findById() {
+      return null;
+    },
+    async findByUsuarioId() {
+      return null;
+    },
+    async findByCrp() {
+      return null;
+    },
+    async create() {
+      return 1;
+    },
+  };
+
+  const patientRepo: PatientRepository = {
+    async list() {
+      return [];
+    },
+    async findById() {
+      return null;
+    },
+    async create() {
+      return 1;
+    },
+    async update() {
+      return 0;
+    },
+    async findVinculo() {
+      return null;
+    },
+    async createVinculo() {
+      return 1;
+    },
+    async reativarVinculo() {},
+    async upsertVinculo() {
+      return {
+        vinculo: {
+          id: 1,
+          psicologo_id: 1,
+          paciente_id: 1,
+          ativo: true,
+          data_inicio: new Date(),
+          data_fim: null,
+          criado_em: new Date(),
+        },
+        operacao: 'criado' as const,
+      };
+    },
+    async withTransaction(fn) {
+      return fn(patientRepo, {} as DbTransaction);
+    },
+  };
+
   const perfis: Record<string, TokenPayload> = {
     admin: { sub: 1, perfil_id: 1, perfil: 'administrador' },
     atendente: { sub: 2, perfil_id: 3, perfil: 'atendente' },
@@ -88,7 +158,13 @@ async function makeApi() {
     },
   };
 
-  const app = createApp({ users: userRepo, audit: auditRepo, tokens });
+  const app = createApp({
+    users: userRepo,
+    audit: auditRepo,
+    psychologists: psychologistRepo,
+    patients: patientRepo,
+    tokens,
+  });
   return { app, users, logs, userRepo };
 }
 

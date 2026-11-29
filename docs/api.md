@@ -219,6 +219,206 @@ GET /api/audit-logs?acao=LOGIN_FALHOU&limit=50
 
 ---
 
+## `GET /api/psychologists`
+
+Perfis: `administrador`, `atendente`.
+
+Lista os registros profissionais de psicólogos e os dados públicos necessários do usuário relacionado. Não retorna `senha`, `senha_hash` nem tokens.
+
+### Response `200`
+
+```json
+[
+  {
+    "id": 1,
+    "usuario_id": 2,
+    "crp": "03/00001",
+    "area_atuacao": "Psicologia Clínica",
+    "telefone": "(71) 99999-0001",
+    "minibio": "Atendimento clínico de adultos (dados fictícios).",
+    "criado_em": "2026-11-28T12:00:00.000Z",
+    "atualizado_em": "2026-11-28T12:00:00.000Z",
+    "usuario": {
+      "id": 2,
+      "nome": "Ana Souza",
+      "email": "ana@psicogestao.com",
+      "perfil": "psicologo",
+      "situacao": "ativo"
+    }
+  }
+]
+```
+
+> `id` é `psicologos.id`. `usuario.id` e `usuario_id` são `usuarios.id`. Não confundir os dois identificadores.
+
+### Erros
+
+| Status | Código | Motivo |
+|---|---|---|
+| `401` | `UNAUTHORIZED` | Token Bearer ausente |
+| `401` | `INVALID_TOKEN` / `TOKEN_EXPIRED` | Token inválido ou expirado |
+| `403` | `FORBIDDEN` | Perfil sem permissão de leitura |
+| `500` | `INTERNAL_ERROR` | Erro não tratado |
+
+---
+
+## `POST /api/psychologists`
+
+Perfil: `administrador`.
+
+Cadastra os dados profissionais de um usuário que **já existe**. Este endpoint não cria usuário e não manipula senhas.
+
+### Request
+
+```json
+{
+  "usuario_id": 2,
+  "crp": "CRP-12345",
+  "area_atuacao": "Psicologia Clínica"
+}
+```
+
+Regras de validação e negócio:
+
+- `usuario_id`: inteiro positivo; deve corresponder a um usuário existente.
+- O usuário informado precisa ter perfil de psicólogo (`perfil_id = 2` no seed atual).
+- Um mesmo `usuario_id` não pode ter dois registros em `psicologos`.
+- `crp`: obrigatório, após trim, com no máximo 20 caracteres; valor único no banco.
+- `area_atuacao`: obrigatória, após trim, entre 2 e 100 caracteres.
+- `telefone` e `minibio` não são aceitos por esta rota nesta entrega.
+
+### Response `201`
+
+```json
+{
+  "id": 2,
+  "usuario_id": 4,
+  "crp": "CRP-12345",
+  "area_atuacao": "Psicologia Clínica",
+  "telefone": null,
+  "minibio": null,
+  "criado_em": "2026-11-28T12:00:00.000Z",
+  "atualizado_em": "2026-11-28T12:00:00.000Z",
+  "usuario": {
+    "id": 4,
+    "nome": "Bruno Lima",
+    "email": "bruno@psicogestao.com",
+    "perfil": "psicologo",
+    "situacao": "ativo"
+  }
+}
+```
+
+### Erros
+
+| Status | Código | Motivo |
+|---|---|---|
+| `400` | `VALIDATION_ERROR` | Payload inválido |
+| `401` | `UNAUTHORIZED` | Token Bearer ausente |
+| `401` | `INVALID_TOKEN` / `TOKEN_EXPIRED` | Token inválido ou expirado |
+| `403` | `FORBIDDEN` | Perfil sem permissão de escrita |
+| `404` | `NOT_FOUND` | Usuário informado não encontrado |
+| `409` | `CONFLICT` | Usuário já cadastrado como psicólogo ou CRP duplicado |
+| `422` | `INVALID_DATA` | Usuário informado não possui perfil de psicólogo |
+| `422` | `INVALID_REFERENCE` | Referência inválida em caso de corrida com FK |
+| `500` | `INTERNAL_ERROR` | Erro não tratado |
+
+Gera log `CRIAR_PSICOLOGO` com `entidade = "psicologos"`, `entidade_id = psicologos.id` e `detalhes = { "usuario_id": <usuarios.id>, "crp": "<crp>" }`. Senha, hash e token nunca são registrados.
+
+---
+
+## Pacientes
+
+Rotas disponíveis: `GET /api/patients`, `GET /api/patients/:id`, `POST /api/patients` e `PATCH /api/patients/:id`.
+
+Perfis: `administrador`, `atendente` e `psicologo`.
+
+`administrador` e `atendente` acessam todos os pacientes. `psicologo` acessa somente pacientes com vínculo ativo em `vinculos` para seu registro em `psicologos` (`usuario_id = req.auth.sub`). Um paciente de outro psicólogo ou com vínculo inativo responde `404` para não revelar existência.
+
+`criado_por`, `criado_em`, `atualizado_em` e `situacao` enviados no body são ignorados. O backend usa `req.auth.sub` como `criado_por`, mantém `situacao = ativo` na criação e controla a inativação apenas por `PATCH`.
+
+Psicólogo que cria paciente recebe vínculo ativo automático. Se o vínculo já existir e estiver inativo, a criação não insere duplicado: o vínculo é reativado. Não existe rota de exclusão; inativação é lógica.
+
+### `GET /api/patients`
+
+### Response `200`
+
+```json
+[
+  {
+    "id": 1,
+    "nome": "Marcos Alves",
+    "email": "marcos@psicogestao.com",
+    "telefone": "(71) 99999-0001",
+    "data_nascimento": "1990-01-10T00:00:00.000Z",
+    "contato_emergencia": "Maria Alves",
+    "observacoes_administrativas": null,
+    "situacao": "ativo",
+    "criado_em": "2026-11-29T12:00:00.000Z",
+    "atualizado_em": "2026-11-29T12:00:00.000Z"
+  }
+]
+```
+
+> `criado_por` e `vinculos` não são expostos nestas rotas.
+
+### `GET /api/patients/:id`
+
+### Response `200`
+
+Retorna um único paciente no mesmo formato de `GET /api/patients`.
+
+### `POST /api/patients`
+
+### Request
+
+```json
+{
+  "nome": "Clara Lima",
+  "email": "clara@psicogestao.com",
+  "telefone": "(71) 99999-0000",
+  "data_nascimento": "1995-04-10",
+  "contato_emergencia": "Mae Clara",
+  "observacoes_administrativas": "Atendimento inicial"
+}
+```
+
+Regras: `nome` obrigatório (2–150), `data_nascimento` obrigatória no formato `AAAA-MM-DD`, `email` válido (até 150), `telefone` até 20 e `contato_emergencia` até 150. Campos opcionais vazios são normalizados para `null`.
+
+### Response `201`
+
+Paciente criado. Para perfil `psicologo`, cria/reativa vínculo ativo com o psicólogo do token.
+
+### `PATCH /api/patients/:id`
+
+Campos aceitos: `nome`, `email`, `telefone`, `data_nascimento`, `contato_emergencia`, `observacoes_administrativas` e `situacao` (`ativo` ou `inativo`). Envie ao menos um campo.
+
+### Request
+
+```json
+{
+  "situacao": "inativo"
+}
+```
+
+### Response `200`
+
+Paciente atualizado.
+
+### Erros comuns
+
+| Status | Código | Motivo |
+|---|---|---|
+| `400` | `VALIDATION_ERROR` | payload inválido ou vazio |
+| `401` | `UNAUTHORIZED` / `INVALID_TOKEN` / `TOKEN_EXPIRED` | token ausente ou inválido |
+| `403` | `FORBIDDEN` | perfil sem permissão ou psicólogo sem registro profissional |
+| `404` | `NOT_FOUND` | paciente inexistente, de outro psicólogo ou fora de vínculo ativo |
+| `500` | `INTERNAL_ERROR` | erro não tratado |
+
+Logs de auditoria: `CRIAR_PACIENTE`, `ATUALIZAR_PACIENTE`, `INATIVAR_PACIENTE`, `CRIAR_VINCULO` e `REATIVAR_VINCULO`. `entidade` é `clientes_pacientes` ou `vinculos`; `entidade_id` é o id correspondente.
+
+---
+
 ## Códigos de erro mapeados
 
 | Código interno | Status HTTP | Origem |

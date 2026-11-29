@@ -3,6 +3,8 @@ import { errorHandler, notFound } from './errors';
 import { createRoutes } from './routes';
 import { createAuditService } from './services/audit';
 import { createAuthService } from './services/auth';
+import { createPatientService } from './services/patients';
+import { createPsychologistService } from './services/psychologists';
 import { createUserService } from './services/users';
 import type { AppDependencies } from './types';
 
@@ -14,8 +16,18 @@ export function createApp(deps: AppDependencies): Express {
   const audit = createAuditService(deps.audit);
   const auth = createAuthService({ users: deps.users, audit, tokens: deps.tokens });
   const users = createUserService({ users: deps.users, audit });
+  const psychologists = createPsychologistService({
+    users: deps.users,
+    psychologists: deps.psychologists,
+    audit,
+  });
+  const patients = createPatientService({
+    patients: deps.patients,
+    psychologists: deps.psychologists,
+    audit,
+  });
 
-  app.use('/api', createRoutes({ tokens: deps.tokens, auth, users, audit }));
+  app.use('/api', createRoutes({ tokens: deps.tokens, auth, users, psychologists, patients, audit }));
 
   app.use(notFound);
   app.use(errorHandler);

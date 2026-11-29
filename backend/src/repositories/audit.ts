@@ -1,5 +1,5 @@
 import { pool } from '../config/database';
-import type { AuditEntry, AuditFilters, AuditRepository, AuditRow } from '../types';
+import type { AuditEntry, AuditFilters, AuditRepository, AuditRow, DbExecutor } from '../types';
 
 interface Row {
   id: number;
@@ -25,8 +25,9 @@ function parseDetails(value: unknown): Record<string, unknown> {
 }
 
 export const auditRepository: AuditRepository = {
-  async insert(entry: AuditEntry) {
-    await pool.execute(
+  async insert(entry: AuditEntry, executor?: DbExecutor) {
+    const executorAtual = executor ?? (pool as unknown as DbExecutor);
+    await executorAtual.execute(
       `INSERT INTO logs_acoes
         (usuario_id, acao, entidade, entidade_id, detalhes, ip_origem)
        VALUES (?, ?, ?, ?, ?, ?)`,

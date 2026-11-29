@@ -29,6 +29,109 @@ export interface UserWithHash extends SafeUser {
 
 export type UserUpdateFields = Partial<Pick<SafeUser, 'nome' | 'email' | 'perfil_id' | 'situacao'>>;
 
+export interface PsychologistUserView {
+  id: number;
+  nome: string;
+  email: string;
+  perfil: Perfil;
+  situacao: Situacao;
+}
+
+export interface PsychologistView {
+  id: number;
+  usuario_id: number;
+  crp: string;
+  area_atuacao: string;
+  telefone: string | null;
+  minibio: string | null;
+  criado_em: Date;
+  atualizado_em: Date;
+  usuario: PsychologistUserView;
+}
+
+export interface PsychologistCreateInput {
+  usuario_id: number;
+  crp: string;
+  area_atuacao: string;
+}
+
+export type PatientSituacao = 'ativo' | 'inativo';
+
+export interface PatientView {
+  id: number;
+  nome: string;
+  email: string | null;
+  telefone: string | null;
+  data_nascimento: Date;
+  contato_emergencia: string | null;
+  observacoes_administrativas: string | null;
+  situacao: PatientSituacao;
+  criado_em: Date;
+  atualizado_em: Date;
+}
+
+export interface PatientCreateInput {
+  nome: string;
+  email?: string | null;
+  telefone?: string | null;
+  data_nascimento: string;
+  contato_emergencia?: string | null;
+  observacoes_administrativas?: string | null;
+}
+
+export interface PatientCreateRecord {
+  nome: string;
+  email: string | null;
+  telefone: string | null;
+  data_nascimento: string;
+  contato_emergencia: string | null;
+  observacoes_administrativas: string | null;
+  criado_por: number;
+}
+
+export interface PatientUpdateFields {
+  nome?: string;
+  email?: string | null;
+  telefone?: string | null;
+  data_nascimento?: string;
+  contato_emergencia?: string | null;
+  observacoes_administrativas?: string | null;
+  situacao?: PatientSituacao;
+}
+
+export interface PatientAccess {
+  psicologoId?: number;
+}
+
+export interface VinculoView {
+  id: number;
+  psicologo_id: number;
+  paciente_id: number;
+  ativo: boolean;
+  data_inicio: Date;
+  data_fim: Date | null;
+  criado_em: Date;
+}
+
+export type VinculoOperacao = 'criado' | 'reativado' | 'inalterado';
+
+export interface VinculoUpsertResult {
+  vinculo: VinculoView;
+  operacao: VinculoOperacao;
+}
+
+export interface DbExecutor {
+  execute(sql: string, values?: unknown[]): Promise<[unknown, unknown]>;
+  query(sql: string, values?: unknown[]): Promise<[unknown, unknown]>;
+}
+
+export interface DbTransaction extends DbExecutor {
+  beginTransaction(): Promise<void>;
+  commit(): Promise<void>;
+  rollback(): Promise<void>;
+  release(): void;
+}
+
 export interface AuditEntry {
   usuario_id: number | null;
   acao: string;
@@ -63,8 +166,43 @@ export interface UserRepository {
 }
 
 export interface AuditRepository {
-  insert(entry: AuditEntry): Promise<void>;
+  insert(entry: AuditEntry, executor?: DbExecutor): Promise<void>;
   list(filters: AuditFilters): Promise<AuditRow[]>;
+}
+
+export interface PsychologistRepository {
+  list(): Promise<PsychologistView[]>;
+  findById(id: number): Promise<PsychologistView | null>;
+  findByUsuarioId(usuarioId: number, executor?: DbExecutor): Promise<PsychologistView | null>;
+  findByCrp(crp: string): Promise<PsychologistView | null>;
+  create(input: PsychologistCreateInput): Promise<number>;
+}
+
+export interface PatientRepository {
+  list(access?: PatientAccess, executor?: DbExecutor): Promise<PatientView[]>;
+  findById(id: number, access?: PatientAccess, executor?: DbExecutor): Promise<PatientView | null>;
+  create(input: PatientCreateRecord, executor?: DbExecutor): Promise<number>;
+  update(
+    id: number,
+    fields: PatientUpdateFields,
+    access?: PatientAccess,
+    executor?: DbExecutor
+  ): Promise<number>;
+  findVinculo(
+    psicologoId: number,
+    pacienteId: number,
+    executor?: DbExecutor
+  ): Promise<VinculoView | null>;
+  createVinculo(psicologoId: number, pacienteId: number, executor?: DbExecutor): Promise<number>;
+  reativarVinculo(id: number, executor?: DbExecutor): Promise<void>;
+  upsertVinculo(
+    psicologoId: number,
+    pacienteId: number,
+    executor?: DbExecutor
+  ): Promise<VinculoUpsertResult>;
+  withTransaction<T>(
+    fn: (repo: PatientRepository, connection: DbTransaction) => Promise<T>
+  ): Promise<T>;
 }
 
 export interface TokenService {
@@ -75,6 +213,8 @@ export interface TokenService {
 export interface AppDependencies {
   users: UserRepository;
   audit: AuditRepository;
+  psychologists: PsychologistRepository;
+  patients: PatientRepository;
   tokens: TokenService;
 }
 
