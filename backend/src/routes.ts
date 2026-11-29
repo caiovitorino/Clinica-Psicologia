@@ -3,12 +3,14 @@ import { PERMISSIONS } from './config/permissions';
 import { createAuditController } from './controllers/audit';
 import { createAuthController } from './controllers/auth';
 import { createPatientsController } from './controllers/patients';
+import { createProfilesController } from './controllers/profiles';
 import { createPsychologistsController } from './controllers/psychologists';
 import { createUsersController } from './controllers/users';
 import { authenticate, authorize, validate } from './middlewares';
 import type { AuditService } from './services/audit';
 import type { AuthService } from './services/auth';
 import type { PatientService } from './services/patients';
+import type { ProfileService } from './services/profiles';
 import type { PsychologistService } from './services/psychologists';
 import type { UserService } from './services/users';
 import type { TokenService } from './types';
@@ -27,6 +29,7 @@ export function createRoutes(deps: {
   tokens: TokenService;
   auth: AuthService;
   users: UserService;
+  profiles: ProfileService;
   psychologists: PsychologistService;
   patients: PatientService;
   audit: AuditService;
@@ -34,6 +37,7 @@ export function createRoutes(deps: {
   const router = Router();
   const authController = createAuthController(deps.auth);
   const usersController = createUsersController(deps.users);
+  const profilesController = createProfilesController(deps.profiles);
   const psychologistsController = createPsychologistsController(deps.psychologists);
   const patientsController = createPatientsController(deps.patients);
   const auditController = createAuditController(deps.audit);
@@ -56,6 +60,13 @@ export function createRoutes(deps: {
     authorize(PERMISSIONS.USER_WRITE),
     validate(updateUserSchema),
     usersController.update
+  );
+
+  router.get(
+    '/profiles',
+    authenticateRequest,
+    authorize(PERMISSIONS.USER_WRITE),
+    profilesController.list
   );
 
   router.get(

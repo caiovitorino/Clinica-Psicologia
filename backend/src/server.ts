@@ -3,6 +3,7 @@ import { closePool, testarConexao } from './config/database';
 import { env } from './config/env';
 import { auditRepository } from './repositories/audit';
 import { patientRepository } from './repositories/patients';
+import { profileRepository } from './repositories/profiles';
 import { psychologistRepository } from './repositories/psychologists';
 import { userRepository } from './repositories/users';
 import { tokenService } from './services/token';
@@ -16,6 +17,7 @@ async function main(): Promise<void> {
     psychologists: psychologistRepository,
     patients: patientRepository,
     tokens: tokenService,
+    profiles: profileRepository,
   });
 
   const server = app.listen(env.PORT, () => {

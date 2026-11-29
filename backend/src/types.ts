@@ -1,5 +1,6 @@
 import type { Request } from 'express';
 
+export const PERFIS = ['administrador', 'psicologo', 'atendente'] as const;
 export type Perfil = 'administrador' | 'psicologo' | 'atendente';
 export type Situacao = 'ativo' | 'inativo' | 'bloqueado';
 
@@ -156,6 +157,22 @@ export interface AuditFilters {
   offset: number;
 }
 
+export interface ProfileView {
+  id: number;
+  nome: Perfil;
+  descricao: string | null;
+}
+
+export interface ProfileRecord {
+  id: number;
+  nome: string;
+  descricao: string | null;
+}
+
+export interface ProfileRepository {
+  list(): Promise<ProfileRecord[]>;
+}
+
 export interface UserRepository {
   findByEmail(email: string): Promise<UserWithHash | null>;
   findById(id: number): Promise<SafeUser | null>;
@@ -216,6 +233,7 @@ export interface AppDependencies {
   psychologists: PsychologistRepository;
   patients: PatientRepository;
   tokens: TokenService;
+  profiles: ProfileRepository;
 }
 
 export type AuthedRequest = Request & { auth: TokenPayload };

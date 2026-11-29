@@ -11,7 +11,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "tsx --test tests/password.test.ts tests/token.test.ts tests/services.test.ts tests/api.test.ts tests/psychologists.test.ts tests/patients.test.ts"
+    "test": "tsx --test tests/password.test.ts tests/token.test.ts tests/services.test.ts tests/api.test.ts tests/profiles.test.ts tests/psychologists.test.ts tests/patients.test.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
